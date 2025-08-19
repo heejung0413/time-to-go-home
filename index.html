@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>퇴근 시간 카운트다운</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .App {
+            text-align: center;
+        }
+
+        .countdown-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px 60px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .countdown-container h1 {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            font-weight: 600;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .time-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .time-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .time-value {
+            font-size: 4rem;
+            font-weight: 700;
+            line-height: 1;
+            background: linear-gradient(135deg, #fff 0%, #f0f0f0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .time-label {
+            font-size: 1rem;
+            margin-top: 8px;
+            opacity: 0.8;
+        }
+
+        .separator {
+            font-size: 3rem;
+            font-weight: 700;
+            opacity: 0.8;
+            margin: 0 5px;
+        }
+
+        .encouragement {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .after-work {
+            text-align: center;
+        }
+
+        .after-work h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            animation: celebrate 0.5s ease-in-out infinite alternate;
+        }
+
+        .after-work p {
+            font-size: 1.5rem;
+            opacity: 0.9;
+        }
+
+        @keyframes celebrate {
+            0% {
+                transform: scale(1);
+            }
+            100% {
+                transform: scale(1.05);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .countdown-container {
+                padding: 30px 40px;
+            }
+
+            .countdown-container h1 {
+                font-size: 2rem;
+            }
+
+            .time-value {
+                font-size: 3rem;
+            }
+
+            .separator {
+                font-size: 2rem;
+            }
+
+            .time-label {
+                font-size: 0.9rem;
+            }
+
+            .encouragement {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="App">
+        <div id="root"></div>
+    </div>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script>
+        const { useState, useEffect } = React;
+        const { createRoot } = ReactDOM;
+
+        function CountdownTimer() {
+            const [timeLeft, setTimeLeft] = useState({
+                hours: 0,
+                minutes: 0,
+                seconds: 0,
+                isAfterWork: false
+            });
+
+            const calculateTimeLeft = () => {
+                const now = new Date();
+                const currentHour = now.getHours();
+                const currentMinute = now.getMinutes();
+                const currentSecond = now.getSeconds();
+
+                // 퇴근 시간: 오후 7시 (19:00)
+                const targetHour = 19;
+
+                // 이미 퇴근 시간이 지났는지 확인
+                if (currentHour >= targetHour) {
+                    return {
+                        hours: 0,
+                        minutes: 0,
+                        seconds: 0,
+                        isAfterWork: true
+                    };
+                }
+
+                // 남은 시간 계산
+                let hoursLeft = targetHour - currentHour - 1;
+                let minutesLeft = 59 - currentMinute;
+                let secondsLeft = 60 - currentSecond;
+
+                if (secondsLeft === 60) {
+                    secondsLeft = 0;
+                    minutesLeft += 1;
+                }
+
+                if (minutesLeft === 60) {
+                    minutesLeft = 0;
+                    hoursLeft += 1;
+                }
+
+                return {
+                    hours: hoursLeft,
+                    minutes: minutesLeft,
+                    seconds: secondsLeft,
+                    isAfterWork: false
+                };
+            };
+
+            useEffect(() => {
+                const timer = setInterval(() => {
+                    setTimeLeft(calculateTimeLeft());
+                }, 1000);
+
+                // 초기 실행
+                setTimeLeft(calculateTimeLeft());
+
+                return () => clearInterval(timer);
+            }, []);
+
+            const formatNumber = (num) => {
+                return num.toString().padStart(2, '0');
+            };
+
+            if (timeLeft.isAfterWork) {
+                return React.createElement('div', { className: 'countdown-container after-work' },
+                    React.createElement('h1', null, '🎉 퇴근 시간입니다! 🎉'),
+                    React.createElement('p', null, '오늘 하루도 수고하셨습니다!')
+                );
+            }
+
+            return React.createElement('div', { className: 'countdown-container' },
+                React.createElement('h1', null, '퇴근까지 남은 시간'),
+                React.createElement('div', { className: 'time-display' },
+                    React.createElement('div', { className: 'time-unit' },
+                        React.createElement('span', { className: 'time-value' }, formatNumber(timeLeft.hours)),
+                        React.createElement('span', { className: 'time-label' }, '시간')
+                    ),
+                    React.createElement('span', { className: 'separator' }, ':'),
+                    React.createElement('div', { className: 'time-unit' },
+                        React.createElement('span', { className: 'time-value' }, formatNumber(timeLeft.minutes)),
+                        React.createElement('span', { className: 'time-label' }, '분')
+                    ),
+                    React.createElement('span', { className: 'separator' }, ':'),
+                    React.createElement('div', { className: 'time-unit' },
+                        React.createElement('span', { className: 'time-value' }, formatNumber(timeLeft.seconds)),
+                        React.createElement('span', { className: 'time-label' }, '초')
+                    )
+                ),
+                React.createElement('p', { className: 'encouragement' }, '조금만 더 힘내세요! 💪')
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(React.createElement(CountdownTimer));
+    </script>
+</body>
+</html>
